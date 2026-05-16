@@ -1,0 +1,4 @@
+File "C:\Users\saldubey\Desktop\Self_healing_pipeline\Scripts\pipeline.py", line 8
+    data = [(1, "A"), (2, "B"
+                          ^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?

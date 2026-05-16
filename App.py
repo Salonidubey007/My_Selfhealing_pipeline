@@ -32,6 +32,13 @@ def run_single_pipeline(script_path):
         capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # if script crashed before writing error.log (e.g. syntax error), write stderr to log
+    log_empty = not os.path.exists(LOG_PATH) or os.path.getsize(LOG_PATH) == 0
+    if result.returncode != 0 and log_empty and result.stderr.strip():
+        with open(LOG_PATH, "w", encoding="utf-8") as f:
+            f.write(result.stderr.strip())
+
     logs = check_failure()
     status = "failed" if logs else "success"
     st.session_state.run_history.append({
@@ -157,15 +164,21 @@ if fix_btn:
             original = read_code(path)
             st.session_state.original_code = original
             st.session_state.fix_suggestion = context
-            fixed = fix_code(logs, original, context)
-            st.session_state.fixed_code = fixed
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(fixed)
             try:
-                os.remove(LOG_PATH)
-            except FileNotFoundError:
-                pass
-        st.sidebar.success("Fix applied.")
+                fixed = fix_code(logs, original, context)
+                if not fixed or not fixed.strip():
+                    st.sidebar.error("AI returned empty response. Check your API key.")
+                else:
+                    st.session_state.fixed_code = fixed
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(fixed)
+                    try:
+                        os.remove(LOG_PATH)
+                    except FileNotFoundError:
+                        pass
+                    st.sidebar.success("Fix applied.")
+            except Exception as e:
+                st.sidebar.error(f"Fix failed: {e}")
         st.rerun()
 
 if rerun_btn and st.session_state.selected_file:

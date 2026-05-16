@@ -1,7 +1,5 @@
 streamlit
 google-generativeai
-sentence-transformers
-faiss-cpu
 numpy
 pandas
 python-dotenv

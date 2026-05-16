@@ -1,28 +1,27 @@
-from sentence_transformers import SentenceTransformer
-import faiss
-import numpy as np
+documents = {
+    "keyerror":          "KeyError: column not found - check column names with df.columns and use correct name",
+    "wrong_column":      "KeyError: column not found - check column names with df.columns and use correct name",
+    "typeerror":         "TypeError: incompatible types - check data types with df.dtypes and cast if needed",
+    "valueerror":        "ValueError: invalid value - validate input data before passing to function",
+    "filenotfounderror": "FileNotFoundError: file missing - verify the file path exists before reading",
+    "attributeerror":    "AttributeError: method not found - check object type and available methods",
+    "indexerror":        "IndexError: index out of range - check list/array length before accessing index",
+    "syntaxerror":       "SyntaxError: invalid syntax - check for missing quotes, brackets, or colons",
+    "nameerror":         "NameError: variable not defined - ensure variable is defined before use",
+    "importerror":       "ImportError: module not found - install the missing package with pip install",
+    "zerodivisionerror": "ZeroDivisionError: division by zero - add a check before dividing",
+    "merge":             "MergeError: column mismatch during join - verify join keys exist in both DataFrames",
+    "join":              "MergeError: column mismatch during join - verify join keys exist in both DataFrames",
+    "nonetype":          "NullPointerError: None value encountered - add null checks before using the value",
+    "null":              "NullPointerError: None value encountered - add null checks before using the value",
+}
 
-documents = [
-    "KeyError wrong_column not found → use correct column name like df[['id']]",
-    "null value error → use df.fillna() to handle missing values",
-    "merge error → check column names match on both DataFrames"
-]
-
-_model = None
-_index = None
-
-def _get_model_and_index():
-    global _model, _index
-    if _model is None:
-        _model = SentenceTransformer("all-MiniLM-L6-v2")
-        embeddings = _model.encode(documents)
-        _index = faiss.IndexFlatL2(len(embeddings[0]))
-        _index.add(np.array(embeddings))
-    return _model, _index
+DEFAULT = "Unknown error - review the full traceback and check the logic around the failing line"
 
 
 def retrieve_similar(error_text):
-    model, index = _get_model_and_index()
-    query_vec = model.encode([error_text])
-    distances, indices = index.search(np.array(query_vec), k=1)
-    return documents[indices[0][0]]
+    error_lower = error_text.lower()
+    for keyword, suggestion in documents.items():
+        if keyword in error_lower:
+            return suggestion
+    return DEFAULT
