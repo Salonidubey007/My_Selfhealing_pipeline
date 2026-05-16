@@ -1,0 +1,35 @@
+import google.generativeai as genai
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+
+model = genai.GenerativeModel("gemini-1.5-pro")
+
+
+def fix_code(error_logs, broken_code, context=""):
+    error_text = "\n".join(error_logs)
+    prompt = f"""You are a Python expert.
+
+ERROR:
+{error_text}
+
+SIMILAR ISSUE:
+{context}
+
+CODE:
+{broken_code}
+
+Fix the error and return ONLY corrected Python code, no explanation, no markdown.
+"""
+    response = model.generate_content(prompt)
+    return response.text
+
+
+def run_fixer(error_logs, file_path, context=""):
+    with open(file_path, "r", encoding="utf-8") as f:
+        code = f.read()
+    fixed_code = fix_code(error_logs, code, context)
+    with open(file_path, "w", encoding="utf-8") as f:
+        f.write(fixed_code)
